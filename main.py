@@ -165,7 +165,7 @@ def send_dingtalk(md_content):
     url = DINGTALK_WEBHOOK + dingtalk_sign(DINGTALK_SECRET)
     resp = session.post(
         url,
-        json={"msgtype": "markdown", "markdown": {"title": "GitHub热门项目榜", "text": md_content}},
+        json={"msgtype": "markdown", "markdown": {"title": "Git Hub热门项目榜", "text": md_content}},
         timeout=20,
     )
     resp.raise_for_status()
@@ -190,9 +190,9 @@ def render_section(title, hits, key, threshold):
 
 def build_message(weekly, monthly, now):
     return (
-        f"# GitHub AI 热门项目榜\n"
+        f"# Git Hub AI 热门项目榜\n"
         f"> 统计时间：{now.strftime('%Y-%m-%d %H:%M')} (UTC+8)\n"
-        f"> 窗口截至昨天（今天数据未完），数据源：GitHub 官方 star 历史接口\n\n"
+        f"> 窗口截至昨天（今天数据未完），数据源：Git Hub 官方 star 历史接口\n\n"
         + render_section("近 7 天", weekly, "g7", WEEKLY_MIN_STARS)
         + "\n"
         + render_section("近 30 天", monthly, "g30", MONTHLY_MIN_STARS)
