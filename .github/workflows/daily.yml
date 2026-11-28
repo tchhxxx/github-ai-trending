@@ -1,9 +1,9 @@
 name: GitHub AI 热门项目榜
 
 # 每天两次触发：北京时间 09:07 / 09:25（UTC 01:07 / 01:25）
-# 为什么两次：GitHub 定时在高负载时可能延迟甚至丢弃任务；脚本用 Gist 记录
-# 当天是否已成功推送，不会重复发。榜单统计近 7 天 / 近 30 天的真实 star 增量，
-# 数据源是 GitHub 官方 stargazers/history 接口，不再需要"跑几天才有数据"的预热期。
+# 为什么两次：GitHub 定时在高负载时可能延迟甚至丢弃任务；脚本用仓库里的
+# report_meta.json 记录当天是否已成功推送，不会重复发。榜单统计近 7 天 /
+# 近 30 天的真实 star 增量，数据源是 GitHub 官方 stargazers/history 接口。
 on:
   schedule:
     - cron: "7 1 * * *"
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:  # 手动测试用
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: github-star-monitor
@@ -22,11 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # GITHUB_TOKEN 是 Actions 自带的，只用于搜索仓库，无需自己申请
+      # GITHUB_TOKEN 是 Actions 自带的，用于搜索仓库和回写标记文件
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # 下面这些需要在仓库 Settings > Secrets and variables > Actions 里配置
-      GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
-      GIST_ID: ${{ secrets.GIST_ID }}
       DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
       DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -47,3 +45,14 @@ jobs:
 
       - name: 执行扫描与推送
         run: python main.py
+
+      - name: 回写推送标记
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add report_meta.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update report marker"
+            git push
+          fi

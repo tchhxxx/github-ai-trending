@@ -22,28 +22,21 @@ SUMMARY_MAX = 10          # 最多生成多少份 AI 摘要（控制 DeepSeek �
 
 UTC = timezone.utc
 CN_TZ = timezone(timedelta(hours=8))
-REQUIRED_ENV = ["GITHUB_TOKEN", "GIST_TOKEN", "GIST_ID", "DINGTALK_WEBHOOK", "LLM_API_KEY"]
+REQUIRED_ENV = ["GITHUB_TOKEN", "DINGTALK_WEBHOOK", "LLM_API_KEY"]
 missing = [k for k in REQUIRED_ENV if not os.getenv(k)]
 if missing:
     raise SystemExit(f"缺少环境变量: {', '.join(missing)}")
 
 GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
-GIST_TOKEN = os.environ["GIST_TOKEN"]
-GIST_ID = os.environ["GIST_ID"]
 DINGTALK_WEBHOOK = os.environ["DINGTALK_WEBHOOK"]
 DINGTALK_SECRET = os.getenv("DINGTALK_SECRET", "")
 LLM_API_KEY = os.environ["LLM_API_KEY"]
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-chat")
 
-GIST_API = f"https://api.github.com/gists/{GIST_ID}"
-META_FILE = "report_meta.json"
+META_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "report_meta.json")
 HEADERS_GITHUB = {
     "Authorization": f"Bearer {GITHUB_TOKEN}",
-    "Accept": "application/vnd.github+json",
-}
-HEADERS_GIST = {
-    "Authorization": f"Bearer {GIST_TOKEN}",
     "Accept": "application/vnd.github+json",
 }
 session = requests.Session()
@@ -53,24 +46,21 @@ def now_cn():
     return datetime.now(CN_TZ)
 
 
-# ---------- Gist 只当作"今天是否已推送"的标记，不再存 star 快照 ----------
+# ---------- 仓库内的标记文件，只记录"今天是否已成功推送" ----------
 def get_meta():
-    resp = session.get(GIST_API, headers=HEADERS_GIST, timeout=20)
-    resp.raise_for_status()
-    item = resp.json().get("files", {}).get(META_FILE)
-    if not item:
+    if not os.path.exists(META_FILE):
         return {}
-    if "content" in item:
-        return json.loads(item["content"])
-    raw = session.get(item["raw_url"], timeout=20)
-    raw.raise_for_status()
-    return raw.json()
+    try:
+        with open(META_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (ValueError, OSError):
+        return {}
 
 
 def save_meta(meta):
-    payload = {"files": {META_FILE: {"content": json.dumps(meta, ensure_ascii=False, indent=2)}}}
-    resp = session.patch(GIST_API, headers=HEADERS_GIST, json=payload, timeout=20)
-    resp.raise_for_status()
+    with open(META_FILE, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
 
 # ---------- 候选池：GitHub 官方搜索 API ----------
