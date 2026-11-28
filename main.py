@@ -29,7 +29,7 @@ if missing:
 
 GITHUB_TOKEN = os.environ["GITHUB_TOKEN"]
 DINGTALK_WEBHOOK = os.environ["DINGTALK_WEBHOOK"]
-DINGTALK_SECRET = os.getenv("DINGTALK_SECRET", "")
+DINGTALK_SECRET = os.getenv("DINGTALK_SECRET", "").strip()  # 空或纯空格 = 不加签（用关键词校验的机器人）
 LLM_API_KEY = os.environ["LLM_API_KEY"]
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-chat")
